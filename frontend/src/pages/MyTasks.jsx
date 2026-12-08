@@ -1,33 +1,36 @@
 import { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { api } from '../api/client';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { ErrorMessage } from '../components/ErrorMessage';
 
 export const MyTasks = () => {
-  const { currentUser, loading, error, loadUserTasks, updateTaskStatus } = useApp();
+  const { currentUser } = useApp();
   const [tasks, setTasks] = useState({ 'To Do': [], 'In Progress': [], 'Completed': [] });
   const [draggedTask, setDraggedTask] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [updating, setUpdating] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const loadTasks = async () => {
-      await loadUserTasks(currentUser);
-    };
-    loadTasks();
-  }, [currentUser, loadUserTasks]);
-
-  // Reload tasks after they're loaded from context
-  useEffect(() => {
-    // This is a bit of a hack - we need to get the tasks from somewhere
-    // In a real app, we'd have better state management
-    const refreshTasks = async () => {
-      if (currentUser) {
-        await loadUserTasks(currentUser);
+      if (!currentUser) return;
+      setLoading(true);
+      try {
+        const data = await api.getTasksByUser(currentUser);
+        const organized = { 'To Do': [], 'In Progress': [], 'Completed': [] };
+        (data.tasks || []).forEach((task) => {
+          organized[task.status].push(task);
+        });
+        setTasks(organized);
+      } catch (err) {
+        setErrorMsg(err.message);
+      } finally {
+        setLoading(false);
       }
     };
-    refreshTasks();
-  }, []);
+    loadTasks();
+  }, [currentUser]);
 
   const handleDragStart = (e, task, fromStatus) => {
     setDraggedTask({ task, fromStatus });
@@ -48,9 +51,16 @@ export const MyTasks = () => {
 
     setUpdating(true);
     try {
-      await updateTaskStatus(draggedTask.task.id, toStatus);
-      // Refresh tasks from server
-      await loadUserTasks(currentUser);
+      await api.updateTaskStatus(draggedTask.task.id, toStatus);
+      // Update local state
+      const updated = {
+        ...tasks,
+        [draggedTask.fromStatus]: tasks[draggedTask.fromStatus].filter(
+          (t) => t.id !== draggedTask.task.id
+        ),
+        [toStatus]: [...tasks[toStatus], { ...draggedTask.task, status: toStatus }],
+      };
+      setTasks(updated);
       setDraggedTask(null);
     } catch (err) {
       setErrorMsg(err.message);
@@ -66,7 +76,7 @@ export const MyTasks = () => {
       <h2 style={{ marginBottom: '20px' }}>My Tasks</h2>
 
       <ErrorMessage 
-        message={errorMsg || error} 
+        message={errorMsg || (currentUser ? '' : 'Please enter your name first')} 
         onClose={() => {
           setErrorMsg('');
         }} 
