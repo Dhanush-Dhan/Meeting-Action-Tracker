@@ -1,4 +1,4 @@
-import { useApp } from '../context/AppContext';
+import { useApp } from '../context/AppContext.jsx';
 
 export const TopNavigation = ({ currentPage, onNavigate }) => {
   const { currentUser, clearUser } = useApp();

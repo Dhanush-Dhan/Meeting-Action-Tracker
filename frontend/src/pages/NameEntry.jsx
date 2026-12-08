@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useApp } from '../context/AppContext';
+import { useApp } from '../context/AppContext.jsx';
 import { ErrorMessage } from '../components/ErrorMessage';
 
 export const NameEntry = ({ onContinue }) => {

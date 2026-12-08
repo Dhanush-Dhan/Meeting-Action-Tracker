@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { useApp } from '../context/AppContext';
+import { useApp } from '../context/AppContext.jsx';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 
 export const PreviousMeetings = ({ onSelectMeeting }) => {
